@@ -3,6 +3,9 @@ const helmet = require('helmet');
 const cors = require('cors');
 const morgan = require('morgan');
 const healthRoutes = require('./routes/health');
+const authRoutes = require('./routes/auth');
+const notFound = require('./middleware/notFound');
+const errorHandler = require('./middleware/errorHandler');
 
 // The app is built here and exported without listening, so tests can use it directly.
 function createApp(clientOrigin) {
@@ -13,6 +16,11 @@ function createApp(clientOrigin) {
   if (process.env.NODE_ENV === 'development') app.use(morgan('dev'));
 
   app.use('/api/v1/health', healthRoutes);
+  app.use('/api/v1/auth', authRoutes);
+
+  // Order matters: unknown routes fall through to notFound, and every error ends at errorHandler.
+  app.use(notFound);
+  app.use(errorHandler);
   return app;
 }
 
