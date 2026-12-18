@@ -26,3 +26,20 @@ Real bugs only: symptom, root cause, fix, test added.
 - **Root cause:** macOS's AirPlay Receiver listens on port 5000, so requests went to it instead of Express.
 - **Fix:** default API port changed to 5001 (`server/.env.example`, `config/env.js`, Vite proxy, README).
 - **Test:** none automated (it is a machine setting); verified by curl after the change.
+
+## 4. App crashed with "Invalid hook call" (two copies of React)
+
+- **Symptom:** the login page showed the error boundary; the console said `Invalid hook call` from `BrowserRouter`.
+- **Root cause:** the client's `package.json` never listed `react`, `react-dom` or `react-router-dom`, so
+  npm hoisted React 19 (pulled in by another package) to the root while the client used 18. `react-router`
+  loaded one copy and the app another. A fresh clone would also have failed to build.
+- **Fix:** declared the three packages in `client/package.json` and reinstalled from scratch
+  (`rm -rf node_modules package-lock.json && npm install`), which gives one React (18.3.1).
+- **Test:** none automated; a fresh install plus `npm run build -w client` and a manual login now work.
+
+## 5. Client test called the mock with no arguments
+
+- **Symptom:** `TypeError: Cannot read properties of undefined (reading 'startsWith')` in `Incidents.test.jsx`.
+- **Root cause:** `beforeEach(() => api.get.mockImplementation(...))` returned the mock function, and Vitest
+  runs a function returned from `beforeEach` as a cleanup hook, calling it with no arguments.
+- **Fix:** wrapped the body in braces so nothing is returned.
