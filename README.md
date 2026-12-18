@@ -10,7 +10,7 @@ through a controlled lifecycle, and see how fast the team resolves them.
 ```bash
 npm install
 cp server/.env.example server/.env   # then edit JWT_SECRET
-npm run dev                          # server on :5000, client on :5173
+npm run dev                          # server on :5001, client on :5173
 ```
 
 Requires Node 20+ and a running MongoDB (local or Atlas).

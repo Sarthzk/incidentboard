@@ -18,3 +18,11 @@ Real bugs only: symptom, root cause, fix, test added.
   which deleted nothing. The auth code was right; the API response shape was inconsistent.
 - **Fix:** `User.toJSON` now returns a plain string `id` and drops `_id`.
 - **Test:** the register test asserts `id` is present and `_id` is absent; the deleted-user test now passes.
+
+## 3. API on port 5000 was unreachable on macOS
+
+- **Symptom:** `curl localhost:5000/api/v1/health` returned an empty `403 Forbidden` with the header
+  `Server: AirTunes`, even though the Express server logged "listening on port 5000".
+- **Root cause:** macOS's AirPlay Receiver listens on port 5000, so requests went to it instead of Express.
+- **Fix:** default API port changed to 5001 (`server/.env.example`, `config/env.js`, Vite proxy, README).
+- **Test:** none automated (it is a machine setting); verified by curl after the change.
