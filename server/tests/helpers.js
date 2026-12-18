@@ -31,4 +31,17 @@ async function registerUser(name, email) {
   return res.body.data;
 }
 
-module.exports = { app, startDb, stopDb, clearDb, registerUser };
+// Creates a service through the real API as the given admin.
+async function createService(adminToken, ownerId, name = 'Payments API') {
+  const res = await request(app)
+    .post('/api/v1/services')
+    .set('Authorization', `Bearer ${adminToken}`)
+    .send({ name, owner: ownerId });
+  return res.body.data;
+}
+
+function authHeader(user) {
+  return { Authorization: `Bearer ${user.token}` };
+}
+
+module.exports = { app, startDb, stopDb, clearDb, registerUser, createService, authHeader };
