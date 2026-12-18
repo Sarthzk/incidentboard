@@ -7,6 +7,7 @@ const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/users');
 const serviceRoutes = require('./routes/services');
 const incidentRoutes = require('./routes/incidents');
+const statsRoutes = require('./routes/stats');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -23,6 +24,7 @@ function createApp(clientOrigin) {
   app.use('/api/v1/users', userRoutes);
   app.use('/api/v1/services', serviceRoutes);
   app.use('/api/v1/incidents', incidentRoutes);
+  app.use('/api/v1/stats', statsRoutes);
 
   // Order matters: unknown routes fall through to notFound, and every error ends at errorHandler.
   app.use(notFound);
