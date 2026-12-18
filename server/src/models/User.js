@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const cleanJson = require('../utils/cleanJson');
 
 const userSchema = new mongoose.Schema(
   {
@@ -17,16 +18,6 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// Runs whenever a user is turned into JSON for a response, so the hash can never leak.
-// Also exposes a plain `id` instead of Mongo's `_id`.
-userSchema.set('toJSON', {
-  transform: (doc, ret) => {
-    ret.id = ret._id.toString();
-    delete ret._id;
-    delete ret.passwordHash;
-    delete ret.__v;
-    return ret;
-  },
-});
+userSchema.set('toJSON', { transform: cleanJson });
 
 module.exports = mongoose.model('User', userSchema);

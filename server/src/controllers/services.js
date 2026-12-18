@@ -1,5 +1,6 @@
 const Service = require('../models/Service');
 const User = require('../models/User');
+const Incident = require('../models/Incident');
 const AppError = require('../utils/AppError');
 
 async function list(req, res) {
@@ -38,6 +39,18 @@ async function update(req, res) {
 async function remove(req, res) {
   const service = await Service.findById(req.params.id);
   if (!service) throw new AppError(404, 'NOT_FOUND', 'Service not found');
+  // Resolved and closed incidents are history, so only unfinished ones block deletion.
+  const unfinished = await Incident.countDocuments({
+    service: service._id,
+    status: { $in: ['open', 'investigating'] },
+  });
+  if (unfinished > 0) {
+    throw new AppError(
+      409,
+      'SERVICE_HAS_OPEN_INCIDENTS',
+      `Service has ${unfinished} open incident(s)`,
+    );
+  }
   await service.deleteOne();
   res.status(204).end();
 }

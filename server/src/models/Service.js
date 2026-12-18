@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const cleanJson = require('../utils/cleanJson');
 
 const serviceSchema = new mongoose.Schema(
   {
@@ -10,13 +11,6 @@ const serviceSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-serviceSchema.set('toJSON', {
-  transform: (doc, ret) => {
-    ret.id = ret._id.toString();
-    delete ret._id;
-    delete ret.__v;
-    return ret;
-  },
-});
+serviceSchema.set('toJSON', { transform: cleanJson });
 
 module.exports = mongoose.model('Service', serviceSchema);

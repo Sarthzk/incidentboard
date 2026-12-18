@@ -40,8 +40,26 @@ async function createService(adminToken, ownerId, name = 'Payments API') {
   return res.body.data;
 }
 
+// Creates an incident through the real API as the given user. `extra` overrides defaults.
+async function createIncident(user, serviceId, extra = {}) {
+  const res = await request(app)
+    .post('/api/v1/incidents')
+    .set(authHeader(user))
+    .send({ title: 'Checkout is failing', service: serviceId, severity: 'SEV2', ...extra });
+  return res.body.data;
+}
+
 function authHeader(user) {
   return { Authorization: `Bearer ${user.token}` };
 }
 
-module.exports = { app, startDb, stopDb, clearDb, registerUser, createService, authHeader };
+module.exports = {
+  app,
+  startDb,
+  stopDb,
+  clearDb,
+  registerUser,
+  createService,
+  createIncident,
+  authHeader,
+};
