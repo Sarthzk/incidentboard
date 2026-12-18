@@ -4,6 +4,8 @@ const cors = require('cors');
 const morgan = require('morgan');
 const healthRoutes = require('./routes/health');
 const authRoutes = require('./routes/auth');
+const userRoutes = require('./routes/users');
+const serviceRoutes = require('./routes/services');
 const notFound = require('./middleware/notFound');
 const errorHandler = require('./middleware/errorHandler');
 
@@ -17,6 +19,8 @@ function createApp(clientOrigin) {
 
   app.use('/api/v1/health', healthRoutes);
   app.use('/api/v1/auth', authRoutes);
+  app.use('/api/v1/users', userRoutes);
+  app.use('/api/v1/services', serviceRoutes);
 
   // Order matters: unknown routes fall through to notFound, and every error ends at errorHandler.
   app.use(notFound);
