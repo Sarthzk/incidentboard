@@ -200,14 +200,22 @@ npm test               # server (Jest) then client (Vitest)
 
 ## AI development experience (Code0)
 
-> **TODO (Sarthak): this section must be completed with real Code0 usage before submission.**
-> Code0 usage is not invented in this repo. See [docs/CODE0_LOG.md](docs/CODE0_LOG.md), which lists the exact
-> prompts to run in Code0 and the evidence to paste in. Replace this block with 3 to 5 real activities
-> (how Code0 helped, what you verified yourself, the outcome).
+I used **Code0 (CodeZero)** inside VS Code, with Claude as its model, to understand, trace and review this
+codebase. Code0 did not write the code: the code was written by Claude Code in small phase-by-phase pull
+requests, and every commit is tagged `[cc]`. After the build I used Code0 to question my own repository the way a
+new teammate would, and I checked each answer against the real files.
 
-How the code was written: a Claude Code agent wrote the code in small phase-by-phase pull requests, and every
-commit is tagged `[cc]` (Claude Code). No commit is tagged `[code0]` because no task has been run through the
-Code0 panel. Every change was run, linted and tested before merging.
+Full log with screenshots and my verification notes: [docs/CODE0_LOG.md](docs/CODE0_LOG.md).
+
+| #   | Activity                                                 | How Code0 helped                                                                                                                                                       | What I verified myself                                                                                                                    | Outcome                                                                                                                                                                                                              |
+| --- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | **Repository mapping** (chat)                            | Produced a map of routes, controllers, services and models, and flagged that the service layer is applied unevenly and that "services" is an ambiguous name            | Opened `routes/` and `controllers/`: every route file has a matching controller, except `health`, as Code0 said                           | Accurate. No code change; recorded the layering trade-off under known limitations                                                                                                                                    |
+| 2   | **Status-change feature trace** (chat + Graph)           | Traced `PATCH /incidents/:id/status` through route, auth, validation, controller, service and model with file and line references, and warned the update is not atomic | Compared the transition table with the README diagram, found the timeline `$push`, and checked the Graph against the folders: all matched | Found a **real bug**: simultaneous requests could produce an impossible timeline. Fixed with an atomic conditional update (commit `62c38cc`) and a regression test that fails on the old code (bug 6 in the bug log) |
+| 3   | **Blast radius of validation and error handling** (chat) | Listed every file and test that depends on `validate.js` and `errorHandler.js`, and what could break if they change                                                    | Ran the grep myself and got 12 `validate(` call sites, not the 15 Code0 reported                                                          | Accurate apart from the miscount. Added a test that locks in "auth is checked before validation"                                                                                                                     |
+
+What I learned from using it: Code0 is fast and good at tracing connections across files, but it is not always
+exact (the call-site count was wrong), so I treated its answers as leads to verify, not as facts. The most
+valuable result was the atomicity warning in Activity 2, which turned out to be a real defect.
 
 ## Design decisions and trade-offs
 

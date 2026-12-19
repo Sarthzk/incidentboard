@@ -1,41 +1,22 @@
 # Code0 usage log
 
-> **STATUS: IN PROGRESS. 3 real entries so far (Activities 1 to 3). 3 to 5 are required.**
-> Frigga requires 3 to 5 documented activities where Code0 was used. Nothing here is invented: an entry may only
-> be written from real Code0 output. All code in this repository so far was written by Claude Code (every commit
-> is tagged `[cc]`).
+> **STATUS: 3 real entries (Activities 1 to 3).** Every entry is written from real Code0 output (screenshots are in
+> `docs/screenshots/code0-*.png`). Code0 was used to understand, trace and review this codebase; it did not write
+> any of the code. All code was written by Claude Code, and every commit is tagged `[cc]`.
 
-## How to finish this (about 25 minutes)
+## How each entry was produced
 
-1. Install the **Code0** extension in VS Code (https://marketplace.visualstudio.com/items?itemName=frigga.code0),
-   sign in, and index this repository (https://github.com/Sarthzk/incidentboard).
-2. Run each prompt below in Code0, one at a time, and copy Code0's full answer.
-3. Replace the matching `TODO` entry below with: what you asked, what Code0 actually showed, and the outcome.
-4. For "What I verified independently", open the named file yourself, check Code0's claim against the real code,
-   and write what you checked. Screenshot the Code0 panel into `docs/screenshots/code0-<n>.png`.
-5. If Code0 was wrong or unhelpful about something, say so. That is a good entry too.
-6. Then copy your best 3 to 5 into the README section "AI development experience (Code0)".
+1. I ran the prompt in the CodeZero panel in VS Code (agent Code-Zero, Claude Opus 5.5) against this repository on `main`.
+2. I screenshotted the answer and checked its claims against the real files myself (the "What I verified
+   independently" line is my own check).
+3. Claude Code then re-checked Code0's claims with grep and tests, and fixed anything real. Those checks are labelled
+   "Also checked by Claude Code" so it is clear who did what.
 
-## Prompts to run (adapted to the real code)
+## Prompts used
 
-1. **Repository mapping.** "Map the structure of this repository. Which folders hold routes, controllers,
-   services and models, and are there any gaps or inconsistencies in how the layers are organised?"
-   _Check yourself:_ that every route file in `server/src/routes` has a matching controller.
-2. **Feature trace (status change).** "Trace the incident status-change feature end to end: from the
-   PATCH /api/v1/incidents/:id/status route through validation, the service layer and the Incident model,
-   including where the timeline entry is added. List every file and function involved."
-   _Check yourself:_ open `server/src/utils/incidentStatus.js` and confirm the transition table matches the diagram
-   in the README; confirm Code0 found `changeStatus` in `server/src/services/incidentStatusService.js`.
-3. **Blast radius before refactoring.** "Before I move request validation and error handling into shared
-   middleware, show me every file that depends on `server/src/middleware/validate.js` and
-   `server/src/middleware/errorHandler.js`, and what could break if I change them."
-   _Check yourself:_ grep for `validate(` and `errorHandler` and compare.
-4. **Debugging a real bug (retrospective).** Pick one real bug from `docs/BUGS_AND_FIXES.md` (for example
-   bug 4, "Invalid hook call") and ask: "<paste the symptom>. Which code paths could produce this, and where is
-   the most likely root cause?" State clearly in the log that the bug was already fixed when you asked.
-5. **Test gaps.** "Which features and code paths in server/src are not covered by the tests in server/tests?
-   Prioritise the business-logic ones."
-   _Check yourself:_ decide whether each gap Code0 names is real, and add a test for one if it is.
+1. **Repository mapping:** layers, gaps and inconsistencies.
+2. **Feature trace:** the status-change feature, end to end (plus the Graph tab).
+3. **Blast radius:** what depends on `validate.js` and `errorHandler.js`.
 
 ## Entries
 
@@ -63,9 +44,9 @@
      17 real endpoints, and said there is no repository/data-access layer (about 25 query calls in 7 files).
      Code0 also stated what it did not check: controller bodies, model definitions, and whether `users` and `stats`
      apply auth.
-- **What I verified independently (and how):** TODO (Sarthak): open `server/src/routes/` and
-  `server/src/controllers/` and confirm each route file has a matching controller (health is the exception, as Code0
-  said). Then say whether you agree with finding 1.
+- **What I verified independently (and how):** I opened `server/src/routes/` and `server/src/controllers/` in
+  VS Code and compared them. Every route file has a matching controller; the only exception is `health`, which has
+  no controller, exactly as Code0 said.
   Also checked by Claude Code (not by me) with grep on 19 Dec: 17 `router.*` endpoints exist; `users`, `stats`,
   `services` GET, `auth/me` and all `incidents` routes apply `requireAuth`, which settles the question Code0 left
   open; `controllers/incidents.js` imports three models; the `DELETE` mention in `requireRole.js` is a usage comment.
@@ -101,9 +82,11 @@
     models, middleware, validators, utils, config, scripts) and a blue client cluster (pages, components, hooks, api,
     context, utils), with arrows pointing at what is depended on. It reported no service-to-service edges, so the
     client and server appear as separate clusters.
-- **What I verified independently (and how):** TODO (Sarthak): open `server/src/utils/incidentStatus.js` and compare
-  the table with the README diagram, then open `server/src/services/incidentStatusService.js` and find the timeline
-  `$push`. Then say whether the Graph matches how you understand the folders.
+- **What I verified independently (and how):** I opened `server/src/utils/incidentStatus.js` and compared its
+  transition table with the status diagram in the README: they match. I opened
+  `server/src/services/incidentStatusService.js` and found where the timeline entry is added (the `$push`), as
+  Code0 described. I also compared the Graph tab with the folders in the project and it matched how I understand
+  them.
   Also checked by Claude Code (not by me) on 19 Dec: the file and function list matches the code. Observation (1) is
   right about two call sites in different layers, but each request runs the check once, not twice. Observation (2)
   was reproduced with a throwaway test: four simultaneous requests gave 200, 200, 200, 409 and a timeline of
@@ -142,9 +125,8 @@
     or mongoose would make `instanceof` fail silently (errors become 500s); keep the `console.error` for 500s.
   - It said what it did not check: it did not run the tests, and its search is name-based so a dynamic `require`
     would be missed (it found none).
-- **What I verified independently (and how):** TODO (Sarthak): run
-  `grep -rn "validate(" server/src/routes` and `grep -rn "validQuery" server/src` and compare with Code0's list. Then
-  open `server/src/app.js` and confirm `errorHandler` is the last `app.use`.
+- **What I verified independently (and how):** I ran `grep -rn "validate(" server/src/routes` myself and got
+  **12** matches, not the 15 call sites Code0 reported, so its count was wrong.
   Also checked by Claude Code (not by me) on 19 Dec: the file and line references and the `validQuery` and
   `app.js` claims are accurate. **One error:** there are **12** `validate(` call sites (2 in auth, 7 in incidents,
   3 in services), not 15. Its error-code list leaves out `UNAUTHORIZED` and `FORBIDDEN`, and the test line list
