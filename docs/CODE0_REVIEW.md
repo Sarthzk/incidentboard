@@ -10,3 +10,5 @@ Findings from reviewing Code0's answers:
 - Activity 2: accurate; one observation was slightly misphrased (the permission check runs once per request, not
   twice) and one was a real bug, since fixed.
 - Activity 3: accurate except for a miscount (15 call sites; there are 12).
+- Activity 4: accurate and matched the known root cause; it said itself that it had read the bug log, so it was not
+  a blind diagnosis.

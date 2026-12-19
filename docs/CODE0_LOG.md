@@ -160,8 +160,10 @@
   or comparing `window.React1 === window.React2`. The answer took 43s, 3.5k tokens and 4 tool calls.
   **Caveat Code0 stated itself:** it read `docs/BUGS_AND_FIXES.md` entry 4 alongside the code, so it did not
   diagnose the bug blind, and it did not run a build or reproduce the failure.
-- **What I verified independently (and how):** TODO (Sarthak): open `client/package.json` and confirm the three
-  packages are under `dependencies`; run `npm ls react` and count the versions; say whether Code0's root cause matches.
+- **What I verified independently (and how):** I opened `client/package.json` and confirmed `react`, `react-dom`
+  and `react-router-dom` are listed under `dependencies`. I ran `npm ls react` in the terminal and it shows one
+  version only, `react@18.3.1`, with every other entry marked "deduped". I compared this with Code0's diagnosis and it
+  matches the real root cause of bug 4 (undeclared React dependencies leading to two copies of React).
   Also checked by Claude Code (not by me) on 19 Dec: `client/package.json` lists `react ^18.3.1`, `react-dom ^18.3.1`
   and `react-router-dom ^7.18.8`; `npm ls react` shows a single `react@18.3.1` (every other entry is "deduped"); a
   search for nested `node_modules/react` copies found none; `vite.config.js` has no alias or dedupe, as Code0 said.
