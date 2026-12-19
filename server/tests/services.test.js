@@ -160,3 +160,16 @@ describe('DELETE /services/:id', () => {
     expect(missing.status).toBe(404);
   });
 });
+
+describe('middleware order: auth is checked before validation', () => {
+  it('answers 401 or 403 (not 400) to callers who may not create services, even with a bad body', async () => {
+    const badBody = { name: 'A', tier: 'urgent' };
+    const asEngineer = await request(app)
+      .post('/api/v1/services')
+      .set(authHeader(engineer))
+      .send(badBody);
+    const anonymous = await request(app).post('/api/v1/services').send(badBody);
+    expect(asEngineer.status).toBe(403);
+    expect(anonymous.status).toBe(401);
+  });
+});

@@ -1,6 +1,6 @@
 # Code0 usage log
 
-> **STATUS: IN PROGRESS. 2 real entries so far (Activities 1 and 2). 3 to 5 are required.**
+> **STATUS: IN PROGRESS. 3 real entries so far (Activities 1 to 3). 3 to 5 are required.**
 > Frigga requires 3 to 5 documented activities where Code0 was used. Nothing here is invented: an entry may only
 > be written from real Code0 output. All code in this repository so far was written by Claude Code (every commit
 > is tagged `[cc]`).
@@ -114,10 +114,44 @@
   fix; see bug 6 in `docs/BUGS_AND_FIXES.md`. The layer-inconsistency note is recorded in the README's known
   limitations.
 
-### Activity 3: TODO (blast radius)
+### Activity 3: Blast radius before touching validation and error handling (Chat)
 
-- **When / where:** TODO
-- **What I asked Code0 / which feature I used:** TODO
-- **What it showed or suggested:** TODO
-- **What I verified independently (and how):** TODO (Sarthak)
-- **Outcome:** TODO
+- **When / where:** 19 Dec 2026, CodeZero panel in VS Code, on `main`. Screenshots:
+  `docs/screenshots/code0-8-blast-radius-1.png` and `docs/screenshots/code0-9-blast-radius-2.png`.
+- **What I asked Code0 / which feature I used:** Chat with codebase context (Claude Opus 5.5, agent Code-Zero).
+  Prompt: "Before I move request validation and error handling into shared middleware, show me every file that depends
+  on server/src/middleware/validate.js and server/src/middleware/errorHandler.js, and what could break if I change
+  them."
+- **What it showed or suggested:** It said it used the Code0 index for a first pass, then read the working tree
+  (clean). The answer took 21s, 4.0k tokens and 5 tool calls.
+  - `validate.js`: direct importers are three route files (`routes/auth.js:9-10`, `routes/incidents.js:12-18`,
+    `routes/services.js:13-15`), which it counted as "15 call sites". Indirect: `controllers/incidents.js:15` is the
+    only reader of `req.validQuery`; every controller relies on `req.body` and `req.params` being the stripped,
+    coerced zod output.
+  - Five things that could break: (1) `req.query` is read-only in Express 5, hence `validQuery`; (2) middleware order:
+    `requireRole`/`adminOnly` run before `validate`, so moving validation earlier would give unauthorised callers a 400
+    instead of 401/403 and leak schema details; (3) validation works by throwing, which Express 5 catches; (4) zod
+    stripping unknown fields is what blocks mass-assignment (a client sending `role` or `status`); (5) `idParams` on
+    delete turns a malformed id into a 400 instead of a Mongoose `CastError`.
+  - `errorHandler.js`: imported by `app.js:12` and registered last at `app.js:31`. Dependents: `AppError`, every
+    controller or service that throws it (it listed ten error codes), zod, Mongoose and body-parser errors,
+    `client/src/api/client.js:46` (the client reads `{ error: { code, message, details } }`), and the tests that
+    assert codes (`auth.test.js`, `incidents.test.js`, `services.test.js`, `status.test.js`).
+  - Five more risks: changing the response shape breaks the client and about 15 test assertions; the `instanceof`
+    order must keep `AppError` first; the handler must stay last and keep four arguments; a duplicate install of zod
+    or mongoose would make `instanceof` fail silently (errors become 500s); keep the `console.error` for 500s.
+  - It said what it did not check: it did not run the tests, and its search is name-based so a dynamic `require`
+    would be missed (it found none).
+- **What I verified independently (and how):** TODO (Sarthak): run
+  `grep -rn "validate(" server/src/routes` and `grep -rn "validQuery" server/src` and compare with Code0's list. Then
+  open `server/src/app.js` and confirm `errorHandler` is the last `app.use`.
+  Also checked by Claude Code (not by me) on 19 Dec: the file and line references and the `validQuery` and
+  `app.js` claims are accurate. **One error:** there are **12** `validate(` call sites (2 in auth, 7 in incidents,
+  3 in services), not 15. Its error-code list leaves out `UNAUTHORIZED` and `FORBIDDEN`, and the test line list
+  misses `auth.test.js:47`; neither changes the conclusions.
+- **Outcome:** The analysis was accurate apart from the miscount, and no code had to change: the validation and
+  error handling were already shared middleware, so the move it asked about was not done. Its risk (2) turned out to
+  have no test, so I added one: `services.test.js`, "middleware order: auth is checked before validation" (an engineer
+  or anonymous caller sending an invalid body must get 403 or 401, not 400). I confirmed it fails (400 instead of 403)
+  when validation is moved ahead of the auth check, and passes on the real code. Mass-assignment protection (risk 4)
+  was already covered by "ignores a status field" in `incidents.test.js`. 102 server tests pass.
