@@ -43,3 +43,16 @@ Real bugs only: symptom, root cause, fix, test added.
 - **Root cause:** `beforeEach(() => api.get.mockImplementation(...))` returned the mock function, and Vitest
   runs a function returned from `beforeEach` as a cleanup hook, calling it with no arguments.
 - **Fix:** wrapped the body in braces so nothing is returned.
+
+## 6. Simultaneous status changes could corrupt the timeline
+
+- **Symptom:** four simultaneous status requests on one open incident returned 200, 200, 200 and 409. The final
+  status was "investigating" but the timeline read "open to investigating", "open to resolved", "open to
+  investigating": an impossible history (and a possible wrong `resolvedAt`).
+- **Root cause:** `changeStatus` read the incident, checked the transition, then saved. Two requests could both
+  read "open" and both pass the check, and the later save overwrote the earlier one. It was spotted by Code0's
+  trace of the status-change feature (docs/CODE0_LOG.md, activity 2) and then reproduced with a throwaway test.
+- **Fix:** commit `62c38cc`: the update is now one `findOneAndUpdate` whose filter includes the old status, so it only
+  applies if nobody changed the status in between; otherwise the request gets `409 STATUS_CHANGED`.
+- **Test:** `status.test.js`, "simultaneous status changes": fires four requests at once and checks every
+  timeline entry starts where the previous one ended. It failed 3 out of 3 runs on the old code and passes on the fix.

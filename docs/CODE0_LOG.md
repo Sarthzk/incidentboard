@@ -1,6 +1,6 @@
 # Code0 usage log
 
-> **STATUS: IN PROGRESS. 1 real entry so far (Activity 1). 3 to 5 are required.**
+> **STATUS: IN PROGRESS. 2 real entries so far (Activities 1 and 2). 3 to 5 are required.**
 > Frigga requires 3 to 5 documented activities where Code0 was used. Nothing here is invented: an entry may only
 > be written from real Code0 output. All code in this repository so far was written by Claude Code (every commit
 > is tagged `[cc]`).
@@ -74,13 +74,45 @@
   talks to Mongoose directly), but the review is useful: the `services` vs "Service" naming and the cross-entity
   checks in controllers are now recorded under "Known limitations" in the README.
 
-### Activity 2: TODO (status-change trace)
+### Activity 2: Status-change feature trace and module graph (Chat + Graph)
 
-- **When / where:** TODO
-- **What I asked Code0 / which feature I used:** TODO
-- **What it showed or suggested:** TODO
-- **What I verified independently (and how):** TODO (Sarthak)
-- **Outcome:** TODO
+- **When / where:** 19 Dec 2026, CodeZero panel in VS Code, on `main`. Screenshots (chat answer in 4 parts, then
+  the Graph tab): `docs/screenshots/code0-3-status-trace-1.png` to `code0-6-status-trace-4.png`, and
+  `docs/screenshots/code0-7-graph.png`.
+- **What I asked Code0 / which feature I used:** Chat with codebase context (Claude Opus 5.5, agent Code-Zero),
+  then the **Graph** tab. Prompt: "Trace the incident status-change feature end to end: from the PATCH
+  /api/v1/incidents/:id/status route through validation, the service layer and the Incident model, including where
+  the timeline entry is added. List every file and function involved."
+- **What it showed or suggested:**
+  - A step-by-step request flow with file and line references: `app.js` mounts the router; `routes/incidents.js:16`
+    (`router.patch('/:id/status', validate(...), c.updateStatus)`) after `router.use(requireAuth)`;
+    `middleware/auth.js` (`requireAuth`, `verifyToken`, `User.findById`); `middleware/validate.js` with `idParams`
+    and `statusBody` (`validators/incidents.js:20`); `controllers/incidents.js:91` `updateStatus` (calls
+    `findForChange`, `changeStatus`, `loadDetail`, `detailResponse`); `services/incidentStatusService.js:7`
+    `changeStatus` (permission check, `canTransition`, `resolvedAt` handling, the timeline entry at lines 27 to 31,
+    one `save()`); `models/Incident.js` (`timelineEntrySchema`, `cleanJson`); `AppError` and `errorHandler`.
+  - The transition table (it matches the README diagram) and a table of 14 files with their functions.
+  - Observations: (1) the `canModifyIncident` check sits in different layers for sibling routes (in the controller for
+    `update`, in the service for `updateStatus`), which fits the layering note already in the README; (2)
+    `findForChange` then `changeStatus` is **not atomic**: two concurrent requests could both pass `canTransition`
+    against the same stale status and the later `save()` would win; (3) it did not read the tests, `token.js`,
+    `cleanJson.js` or `User.js`. The answer took 23s, 4.8k tokens and 12 tool calls.
+  - The Graph tab (Modules view) showed 17 nodes and 29 edges: a green server cluster (routes, controllers, services,
+    models, middleware, validators, utils, config, scripts) and a blue client cluster (pages, components, hooks, api,
+    context, utils), with arrows pointing at what is depended on. It reported no service-to-service edges, so the
+    client and server appear as separate clusters.
+- **What I verified independently (and how):** TODO (Sarthak): open `server/src/utils/incidentStatus.js` and compare
+  the table with the README diagram, then open `server/src/services/incidentStatusService.js` and find the timeline
+  `$push`. Then say whether the Graph matches how you understand the folders.
+  Also checked by Claude Code (not by me) on 19 Dec: the file and function list matches the code. Observation (1) is
+  right about two call sites in different layers, but each request runs the check once, not twice. Observation (2)
+  was reproduced with a throwaway test: four simultaneous requests gave 200, 200, 200, 409 and a timeline of
+  "open to investigating", "open to resolved", "open to investigating".
+- **Outcome:** The trace was accurate and complete, and observation (2) was a **real bug**. It was fixed in commit
+  `62c38cc` by making the update one atomic `findOneAndUpdate` conditioned on the old status (a stale request now gets
+  `409 STATUS_CHANGED`). A regression test was added that fails on the old code (3 of 3 runs) and passes on the
+  fix; see bug 6 in `docs/BUGS_AND_FIXES.md`. The layer-inconsistency note is recorded in the README's known
+  limitations.
 
 ### Activity 3: TODO (blast radius)
 
