@@ -11,7 +11,7 @@ Please find my submission for the Software Developer Intern technical assessment
 
 - **Project:** IncidentBoard, an incident tracker for small engineering teams (MongoDB, Express, React, Node.js)
 - **GitHub repository (public):** https://github.com/Sarthzk/incidentboard
-- **Live demo:** <add the link if you deploy; otherwise remove this line>
+- **Live demo:** https://incidentboard-sarthzks-projects.vercel.app (demo logins are in the README)
 - **Demo logins** (after `npm run seed`): admin@demo.com / password123
 
 The README covers the problem, features, architecture, setup, how to run, testing, design decisions, known

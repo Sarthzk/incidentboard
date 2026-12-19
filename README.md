@@ -3,7 +3,7 @@
 A lightweight incident tracker for small engineering teams: log outages, assign owners, move them through a
 controlled lifecycle, and see how fast the team resolves them. Built with **MongoDB, Express, React and Node.js**.
 
-- **Live demo:** not deployed yet (see [Deployment](#deployment)); run it locally in about two minutes.
+- **Live demo:** https://incidentboard-sarthzks-projects.vercel.app (hosted on Vercel with MongoDB Atlas; see [Deployment](#deployment))
 - **Demo logins** (after `npm run seed`): `admin@demo.com`, `riya@demo.com`, `karan@demo.com`, password `password123`
 
 ![Dashboard](docs/screenshots/dashboard.jpg)
@@ -237,11 +237,35 @@ valuable result was the atomicity warning in Activity 2, which turned out to be 
   resolved and closed incidents of a deleted service stay and show "(deleted service)".
 - **Small, plain code.** Plain JavaScript, files under about 150 lines, no state-management or UI libraries.
 
+## Deployment
+
+The live demo runs entirely on free tiers: **MongoDB Atlas** (database) and **two Vercel projects** from this one
+repository.
+
+| Part    | Vercel project      | Root directory | Notes                                                                                                                 |
+| ------- | ------------------- | -------------- | --------------------------------------------------------------------------------------------------------------------- |
+| API     | `incidentboard-api` | `server`       | `server/api/index.js` runs the Express app as one serverless function; `server/vercel.json` sends every request to it |
+| Web app | `incidentboard`     | `client`       | Vite build; `client/vercel.json` forwards `/api/*` to the API project and handles SPA routing                         |
+
+Because the web app forwards `/api` to the API, the browser only talks to one site, so no CORS setup is needed and
+`VITE_API_URL` stays empty.
+
+To deploy your own copy:
+
+1. Create a free Atlas M0 cluster, a database user, and allow access from anywhere (`0.0.0.0/0`, because Vercel has
+   no fixed IP). Copy the connection string and add `/incidentboard` as the database name.
+2. Create the API project from this repo with root directory `server`. Set environment variables `MONGODB_URI`,
+   `JWT_SECRET` (a random string of at least 16 characters, for example `openssl rand -hex 32`) and
+   `NODE_ENV=production`. Turn off Vercel's deployment protection so the site can call it.
+3. Edit `client/vercel.json` so the `/api` rewrite points at your API project's URL.
+4. Create the web project from this repo with root directory `client` (framework: Vite).
+5. Load the demo data once from your machine:
+   `MONGODB_URI="<your atlas string>" npm run seed` (this erases existing data in that database).
+
 ## Known limitations and future work
 
-- **Not deployed.** Suggested path: MongoDB Atlas + Render (API: build `npm install`, start
-  `npm start -w server`) + Vercel (client, root `client`, env `VITE_API_URL` = the API URL; `client/vercel.json`
-  already handles SPA routing). Set `CLIENT_ORIGIN` on the API to the Vercel URL.
+- **Demo data is shared.** The live demo uses the seeded demo accounts, so anyone with the logins can change its data.
+  It runs on free tiers: the first request after a quiet period can be slow while the serverless function wakes up.
 - The first-user-is-admin rule has a race: two simultaneous first sign-ups could both become admin.
 - The token is stored in `localStorage`, so an XSS bug would expose it. There is no refresh token, and the
   token lasts 1 day. No password reset and no user-management screen.
