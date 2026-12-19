@@ -249,3 +249,5 @@ Code0 panel. Every change was run, linted and tested before merging.
 
 Sarthak Mohite, Computer Engineering student. Built for the Frigga Cloud Labs Software Developer Intern
 technical assessment.
+
+- GitHub: [github.com/Sarthzk](https://github.com/Sarthzk)
