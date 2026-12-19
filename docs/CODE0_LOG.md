@@ -1,6 +1,6 @@
 # Code0 usage log
 
-> **STATUS: 3 real entries (Activities 1 to 3).** Every entry is written from real Code0 output (screenshots are in
+> **STATUS: 4 real entries (Activities 1 to 4).** Every entry is written from real Code0 output (screenshots are in
 > `docs/screenshots/code0-*.png`). Code0 was used to understand, trace and review this codebase; it did not write
 > any of the code. All code was written by Claude Code, and every commit is tagged `[cc]`.
 
@@ -17,6 +17,7 @@
 1. **Repository mapping:** layers, gaps and inconsistencies.
 2. **Feature trace:** the status-change feature, end to end (plus the Graph tab).
 3. **Blast radius:** what depends on `validate.js` and `errorHandler.js`.
+4. **Retrospective debugging:** diagnose the already-fixed "Invalid hook call" bug (bug 4).
 
 ## Entries
 
@@ -137,3 +138,34 @@
   or anonymous caller sending an invalid body must get 403 or 401, not 400). I confirmed it fails (400 instead of 403)
   when validation is moved ahead of the auth check, and passes on the real code. Mass-assignment protection (risk 4)
   was already covered by "ignores a status field" in `incidents.test.js`. 102 server tests pass.
+
+### Activity 4: Retrospective diagnosis of the "Invalid hook call" bug (Chat)
+
+- **When / where:** 19 Dec 2026, CodeZero panel in VS Code, on `main`. Screenshots:
+  `docs/screenshots/code0-10-hook-bug-1.png` and `docs/screenshots/code0-11-hook-bug-2.png`.
+- **What I asked Code0 / which feature I used:** Chat with codebase context (Claude Opus 5.5, agent Code-Zero). The bug
+  was already fixed (bug 4 in `docs/BUGS_AND_FIXES.md`), so I said so and asked how it would diagnose it. Prompt: the
+  login page showed the error boundary, the console said "Invalid hook call" and "Cannot read properties of null
+  (reading 'useRef') at BrowserRouter"; which code paths or configuration could cause this, where is the most likely
+  root cause, and check `client/package.json` and the dependency setup.
+- **What it showed or suggested:** It named the root cause as **two copies of React** in the module graph, and
+  explained why: `BrowserRouter` calls `React.useRef`, which reads a hook dispatcher that `react-dom` sets only on its
+  own React instance, so a second React copy sees `null`. Causes ranked by likelihood: (1) `react`, `react-dom` and
+  `react-router-dom` not declared in `client/package.json`, so npm hoists whichever React another package pulls in
+  (for example 19) while the client uses 18; (2) a stale lockfile or `node_modules` with a nested copy; (3) a
+  `react` / `react-dom` version mismatch; (4) a missing Vite `resolve.dedupe` (not the cause here, it has no alias);
+  (5) hooks called outside a component (ruled out, because the stack is inside a library component). It then
+  reported the current state: the three packages are declared, and `npm ls` shows one `react@18.3.1`, deduped. It
+  suggested confirming on a broken checkout with `npm ls react`, `find . -path '*/node_modules/react/package.json'`,
+  or comparing `window.React1 === window.React2`. The answer took 43s, 3.5k tokens and 4 tool calls.
+  **Caveat Code0 stated itself:** it read `docs/BUGS_AND_FIXES.md` entry 4 alongside the code, so it did not
+  diagnose the bug blind, and it did not run a build or reproduce the failure.
+- **What I verified independently (and how):** TODO (Sarthak): open `client/package.json` and confirm the three
+  packages are under `dependencies`; run `npm ls react` and count the versions; say whether Code0's root cause matches.
+  Also checked by Claude Code (not by me) on 19 Dec: `client/package.json` lists `react ^18.3.1`, `react-dom ^18.3.1`
+  and `react-router-dom ^7.18.8`; `npm ls react` shows a single `react@18.3.1` (every other entry is "deduped"); a
+  search for nested `node_modules/react` copies found none; `vite.config.js` has no alias or dedupe, as Code0 said.
+- **Outcome:** Code0's diagnosis agrees with the real root cause and fix already recorded in bug 4, so no code
+  changed. This is a retrospective check, not a new bug found by Code0. Its value is the explanation of why a
+  duplicate React gives a `null` dispatcher, and the quick `npm ls react` check, which is now the first thing to run
+  if this error ever returns. Code0 was not wrong on any checkable point.
