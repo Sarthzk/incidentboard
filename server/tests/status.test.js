@@ -132,3 +132,27 @@ describe('permissions on status changes', () => {
     expect((await setStatus(engineer, '64b7f0c2a1b2c3d4e5f60718', 'resolved')).status).toBe(404);
   });
 });
+
+describe('simultaneous status changes', () => {
+  it('never leaves an impossible timeline', async () => {
+    const incident = await createIncident(engineer, service.id);
+    const results = await Promise.all(
+      ['investigating', 'resolved', 'investigating', 'resolved'].map((status) =>
+        setStatus(engineer, incident.id, status),
+      ),
+    );
+    const detail = await request(app)
+      .get(`/api/v1/incidents/${incident.id}`)
+      .set(authHeader(admin));
+    const moves = detail.body.data.timeline.map((t) => t.message.match(/changed (\w+) → (\w+)/));
+
+    // One timeline entry per successful request, and each move starts where the last one ended.
+    expect(moves).toHaveLength(results.filter((r) => r.status === 200).length);
+    let current = 'open';
+    for (const [, from, to] of moves) {
+      expect(from).toBe(current);
+      current = to;
+    }
+    expect(detail.body.data.status).toBe(current);
+  });
+});
