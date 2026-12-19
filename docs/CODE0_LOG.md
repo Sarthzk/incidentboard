@@ -72,8 +72,7 @@
 - **Outcome:** All checkable claims were accurate. No code was changed because of it. The uneven layering is a
   deliberate choice from the project brief (a `services/` file only where there is real business logic; plain CRUD
   talks to Mongoose directly), but the review is useful: the `services` vs "Service" naming and the cross-entity
-  checks in controllers are listed as things to revisit, and are candidates for the Phase 9 refactor discussion in the
-  README.
+  checks in controllers are now recorded under "Known limitations" in the README.
 
 ### Activity 2: TODO (status-change trace)
 

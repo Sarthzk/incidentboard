@@ -239,6 +239,9 @@ Code0 panel. Every change was run, linted and tested before merging.
 - `npm audit` reports advisories in the MongoDB driver used by Mongoose 8. The only fix is Mongoose 9, which
   failed under Jest here (bug 1 in the bug log); upgrading is future work.
 - The "can this user edit?" rule exists on both server and client; the server is the one that enforces it.
+- Layering is deliberately uneven: a `services/` file exists only for real business logic, so plain CRUD controllers
+  query Mongoose directly, and a few cross-entity checks (for example, blocking a service delete) live in controllers.
+  A Code0 review of the repo flagged this and the `services/` vs "Service" naming (see `docs/CODE0_LOG.md`).
 - Out of scope: real-time updates, email/Slack notifications, on-call schedules, file attachments, SSO,
   multi-tenant organisations.
 
