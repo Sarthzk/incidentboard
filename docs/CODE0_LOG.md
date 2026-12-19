@@ -189,9 +189,10 @@
   (500 must not leak the message, 11000 duplicate), validator limits, `cleanJson`, and `config/env.js`. It said
   `server.js`, `app.js`, `config/db.js` and the route files do not need tests. It took 41s, 4.4k tokens and 4 tool
   calls, and it told me to grep the tests before writing them.
-- **What I verified independently (and how):** TODO (Sarthak): open `server/tests/` and pick two gaps from Code0's
-  list (for example the expired-token test and the `addNote` rule), search the existing tests for them, and confirm
-  they really were missing.
+- **What I verified independently (and how):** I took two of Code0's gaps, the expired token and the `addNote`
+  rule, and went through the existing tests in `server/tests/` to see whether they were covered. Neither was: the
+  auth tests only try a garbage token (no expired or wrong-secret token), and the only note test adds a note as
+  one user, with no test of who is allowed to post or of an unknown incident. So both gaps were real.
   Also checked by Claude Code (not by me): I grepped the test names and read the code for every gap before writing
   any test.
 - **Outcome:** The gaps were real. I added 18 tests in three new files: `incidentsEdge.test.js`,
