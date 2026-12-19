@@ -260,3 +260,5 @@ Sarthak Mohite, Computer Engineering student. Built for the Frigga Cloud Labs So
 technical assessment.
 
 - GitHub: [github.com/Sarthzk](https://github.com/Sarthzk)
+- LinkedIn: [linkedin.com/in/sarthak-mohite-508408377](https://www.linkedin.com/in/sarthak-mohite-508408377)
+- Email: mohitesarthak74@gmail.com
