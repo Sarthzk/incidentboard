@@ -2,7 +2,7 @@
 
 ## Automated
 
-Run with `npm test` (server Jest, then client Vitest). At the time of writing: **100 server tests, 8 client
+Run with `npm test` (server Jest, then client Vitest). At the time of writing: **120 server tests, 8 client
 tests, all passing**, and `npm run lint` reports no errors.
 
 | Area          | File                                                         | What it proves                                                                                                                                                      |

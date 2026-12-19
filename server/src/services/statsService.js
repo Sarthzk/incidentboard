@@ -31,7 +31,7 @@ async function perService() {
         _id: 0,
         serviceId: { $toString: '$_id' },
         // A deleted service has no match, so the name is null.
-        name: { $arrayElemAt: ['$service.name', 0] },
+        name: { $ifNull: [{ $arrayElemAt: ['$service.name', 0] }, null] },
         total: 1,
         open: 1,
       },

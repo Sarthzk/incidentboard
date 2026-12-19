@@ -56,3 +56,13 @@ Real bugs only: symptom, root cause, fix, test added.
   applies if nobody changed the status in between; otherwise the request gets `409 STATUS_CHANGED`.
 - **Test:** `status.test.js`, "simultaneous status changes": fires four requests at once and checks every
   timeline entry starts where the previous one ended. It failed 3 out of 3 runs on the old code and passes on the fix.
+
+## 7. Stats left out the service name for an incident of a deleted service
+
+- **Symptom:** `GET /stats/summary` returned `{ serviceId, total, open }` with no `name` key for a deleted service,
+  although the code comment and README say the name is `null`.
+- **Root cause:** `$arrayElemAt` on an empty array gives a missing field, not `null`. The dashboard still showed
+  "(deleted service)" because it only checks whether the name is falsy, so the mismatch was invisible in the UI.
+- **Fix:** wrapped it in `$ifNull` in `statsService.js` so the API returns `name: null`.
+- **Test:** `statsEdge.test.js`, "still lists incidents of a deleted service, with a null name". It failed before
+  the fix. Found while writing the tests suggested by Code0's test-gap review (activity 5).

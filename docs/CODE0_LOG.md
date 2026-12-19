@@ -1,6 +1,6 @@
 # Code0 usage log
 
-> **STATUS: 4 real entries (Activities 1 to 4).** Every entry is written from real Code0 output (screenshots are in
+> **STATUS: 5 real entries (Activities 1 to 5).** Every entry is written from real Code0 output (screenshots are in
 > `docs/screenshots/code0-*.png`). Code0 was used to understand, trace and review this codebase; it did not write
 > any of the code. All code was written by Claude Code, and every commit is tagged `[cc]`.
 
@@ -18,6 +18,7 @@
 2. **Feature trace:** the status-change feature, end to end (plus the Graph tab).
 3. **Blast radius:** what depends on `validate.js` and `errorHandler.js`.
 4. **Retrospective debugging:** diagnose the already-fixed "Invalid hook call" bug (bug 4).
+5. **Test gaps:** which server code paths the tests do not cover.
 
 ## Entries
 
@@ -171,3 +172,35 @@
   changed. This is a retrospective check, not a new bug found by Code0. Its value is the explanation of why a
   duplicate React gives a `null` dispatcher, and the quick `npm ls react` check, which is now the first thing to run
   if this error ever returns. Code0 was not wrong on any checkable point.
+
+### Activity 5: Test-gap review of the server (Chat)
+
+- **When / where:** 19 Dec 2026, CodeZero panel in VS Code, on `main`. Screenshots:
+  `docs/screenshots/code0-12-test-gaps-1.png`, `code0-13-test-gaps-2.png` and `code0-14-test-gaps-3.png`.
+- **What I asked Code0 / which feature I used:** Chat with codebase context (Claude Opus 5.5, agent Code-Zero).
+  Prompt: "Which features and code paths in server/src are not covered by the tests in server/tests? Prioritise the
+  business-logic ones. For each gap, name the file and function and the test you would write."
+- **What it showed or suggested:** It said it read all of `server/src` (about 820 lines) against every test, and
+  that it ran no coverage tool, so the gaps come from reading test names. It listed 12 gaps, business logic first:
+  `addNote` has no permission rule or 404 test; the `STATUS_CHANGED` branch of `changeStatus` is only hit by timing;
+  `update` edge cases (unassign, bad service or assignee on PATCH, unknown id, admin edit); the 404 paths of `remove`;
+  filter combinations and a page past the end; stats boundary cases; register and login input rules; then
+  infrastructure: expired or wrong-secret tokens, `Basic` and empty `Bearer` headers, `errorHandler` branches
+  (500 must not leak the message, 11000 duplicate), validator limits, `cleanJson`, and `config/env.js`. It said
+  `server.js`, `app.js`, `config/db.js` and the route files do not need tests. It took 41s, 4.4k tokens and 4 tool
+  calls, and it told me to grep the tests before writing them.
+- **What I verified independently (and how):** TODO (Sarthak): open `server/tests/` and pick two gaps from Code0's
+  list (for example the expired-token test and the `addNote` rule), search the existing tests for them, and confirm
+  they really were missing.
+  Also checked by Claude Code (not by me): I grepped the test names and read the code for every gap before writing
+  any test.
+- **Outcome:** The gaps were real. I added 18 tests in three new files: `incidentsEdge.test.js`,
+  `authAndErrors.test.js` and `statsEdge.test.js` (server tests went from 102 to 120, all passing). I skipped one
+  suggestion on purpose: the `config/env.js` startup check (Code0 itself called it low value), and the "two first
+  users both become admin" race (documented as a known limit in the README).
+  - **It found a real bug.** The stats API is documented to return `name: null` for an incident whose service was
+    deleted, but the field was missing instead of `null` (the client still showed "(deleted service)" because it uses a
+    falsy check). Fixed in `statsService.js` with `$ifNull`, and the new test covers it (bug 7 in the bug log).
+  - **A rule I had to decide:** `addNote` has no permission check, so any signed-in user can add a note to any
+    incident. I kept this on purpose (anyone can comment on an incident, only the assignee or an admin can change
+    it) and the new test pins it as 201, so a change to that rule would be noticed.

@@ -12,3 +12,5 @@ Findings from reviewing Code0's answers:
 - Activity 3: accurate except for a miscount (15 call sites; there are 12).
 - Activity 4: accurate and matched the known root cause; it said itself that it had read the bug log, so it was not
   a blind diagnosis.
+- Activity 5: gaps were real and the suggested tests were useful; one led to a real bug fix. It listed one low-value
+  item itself (`config/env.js`), which was skipped.
