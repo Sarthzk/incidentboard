@@ -13,7 +13,9 @@ export function AuthProvider({ children }) {
     api
       .get('/auth/me')
       .then((res) => setUser(res.data))
-      .catch(() => clearToken())
+      // A 401 is handled (token cleared) by the API client. Any other failure, such as the
+      // server being down, must keep the token so the session comes back when it returns.
+      .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
 

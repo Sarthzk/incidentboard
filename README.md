@@ -194,7 +194,7 @@ npm test               # server (Jest) then client (Vitest)
   (`mongodb-memory-server`), so queries and aggregations are tested for real. The first run downloads a
   MongoDB binary (about 85 MB).
 - **State machine:** all 16 from/to status pairs are tested through the API, plus the pure helper on its own.
-- **Client (8 tests):** login form validation, incident list rendering and filtering, status control.
+- **Client (10 tests):** login form validation, incident list rendering and filtering, status control, session restore.
 - Manual checklist and what was run by hand: [docs/TESTING.md](docs/TESTING.md).
 - Real bugs found while building, with root cause and fix: [docs/BUGS_AND_FIXES.md](docs/BUGS_AND_FIXES.md).
 

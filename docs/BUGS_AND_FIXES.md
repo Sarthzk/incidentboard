@@ -66,3 +66,14 @@ Real bugs only: symptom, root cause, fix, test added.
 - **Fix:** wrapped it in `$ifNull` in `statsService.js` so the API returns `name: null`.
 - **Test:** `statsEdge.test.js`, "still lists incidents of a deleted service, with a null name". It failed before
   the fix. Found while writing the tests suggested by Code0's test-gap review (activity 5).
+
+## 8. A short server outage logged users out
+
+- **Symptom:** with the API stopped, reloading the app sent the user to the login page, and after the API came back
+  they had to log in again.
+- **Root cause:** when the app starts it asks `/auth/me` who the saved token belongs to. `AuthContext` cleared the token
+  on **any** failure of that call, including a network error or a 500, not only a rejected token.
+- **Fix:** only a 401 logs the user out (the API client already clears the token on 401). Other failures keep the token,
+  so the session returns when the server does.
+- **Test:** `client/tests/AuthContext.test.jsx`, "keeps the saved token when the server cannot be reached". It fails on
+  the old code. Found while running manual checklist row 14.
